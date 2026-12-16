@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morgenzahl – Experiment Windstrom</title>
+<meta name="claude:search" content="Morgenzahl ist ein kleines Schätzspiel-Experiment: Man schätzt mit einem Schieberegler, wie viel Prozent des in Österreich erzeugten Stroms an einem Tag aus Windkraft stammten. Danach zeigt eine animierte Balkengrafik das echte Ergebnis, die eigene Abweichung und den ganzen Strommix des Tages. Schlichte helle Seite mit rotem Ergebnisbalken, Daten von Energy-Charts.">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fafafa;--card:#fff;--ink:#111;--mute:#666;--line:#e2e2e2;--track:#e0e0e0;--guess:#9a9a9a;--red:#c8473f;--btn:#111;--btnink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--ink:#f2f2f2;--mute:#a8a8a8;--line:#383838;--track:#3a3a3a;--guess:#8c8c8c;--red:#e0655c;--btn:#f2f2f2;--btnink:#111}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PT Sans",system-ui,sans-serif;font-size:17px;line-height:1.4}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 4px}
+.tag{display:inline-block;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 10px;margin-bottom:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Morgenzahl</h1>
+<span class="tag" id="tag">Experiment · Daten werden geladen …</span>
+
+<style>
+.q{font-size:20px;font-weight:700;margin:0 0 18px}
+.val{text-align:center;font-size:40px;font-weight:700;margin:0 0 6px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;accent-color:var(--red);margin:0}
+.scale{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:18px}
+button{width:100%;font:inherit;font-weight:700;padding:14px;border:0;border-radius:99px;background:var(--btn);color:var(--btnink);cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+</style>
+<p class="q" id="frage">Wie viel Prozent des in Österreich erzeugten Stroms stammten aus Windkraft?</p>
+<p class="val" id="val">50 %</p>
+<input type="range" id="guess" min="0" max="100" step="1" value="50" aria-label="Deine Schätzung in Prozent">
+<div class="scale"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+<button id="go" disabled>Schätzung abgeben</button>
+
+<style>
+.res{display:none;margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.res.on{display:block}
+.res h2{font-size:20px;margin:0 0 14px}
+.row{display:flex;justify-content:space-between;font-size:16px;color:var(--mute);margin-top:10px}
+.row b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bar{height:12px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.bar .g{background:var(--guess)}.bar .r{background:var(--red);transition-delay:.5s}
+.diff{font-size:18px;font-weight:700;margin:16px 0 0}
+.fact{margin:10px 0 0}
+</style>
+<section class="res" id="res" aria-live="polite">
+<h2>Ergebnis: <span id="rnum">0</span> %</h2>
+<div class="row"><span>Deine Schätzung</span><b id="gtxt"></b></div>
+<div class="bar"><i class="g" id="gbar"></i></div>
+<div class="row"><span>Windkraft</span><b id="wtxt"></b></div>
+<div class="bar"><i class="r" id="rbar"></i></div>
+<p class="diff" id="diff"></p>
+<p class="fact" id="fakt"></p>
+
+<style>
+.mix{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.mix h3{font-size:16px;margin:0 0 8px}
+.m{display:grid;grid-template-columns:118px 1fr 52px;gap:8px;align-items:center;font-size:15px;margin-top:6px}
+.m .bar{margin:0;height:10px}.m i{background:var(--guess);transition-delay:1s}.m.w i{background:var(--red)}
+.m span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.src{font-size:13px;color:var(--mute);margin:16px 0 0}.src a{color:inherit}
+.again{margin-top:16px;background:none;color:var(--ink);border:1px solid var(--line)}
+</style>
+<div class="mix">
+<h3>Der ganze Strommix des Tages</h3>
+<div id="mix"></div>
+</div>
+<p class="src" id="quelle"></p>
+<button class="again" id="again">Nochmal schätzen</button>
+</section>
+</main>
+
+<script>
+// Das Spiel rechnet nichts selbst: Es liest nur die fertige Datei, die rechne.mjs jeden Tag ablegt.
+const $=i=>document.getElementById(i);
+const zahl=n=>n.toLocaleString("de-AT");
+const komma=n=>n.toLocaleString("de-AT",{minimumFractionDigits:1,maximumFractionDigits:1});
+let D=null,WIND=0,state={v:50,done:false};
+
+function draw(){
+  $("guess").value=state.v; $("val").textContent=state.v+" %";
+  $("guess").disabled=$("go").disabled=state.done||!D;
+  $("res").classList.toggle("on",state.done);
+  if(!state.done){document.querySelectorAll(".bar i").forEach(b=>b.style.width="0");return}
+  const d=Math.abs(state.v-WIND);
+  $("gtxt").textContent=state.v+" %";
+  $("diff").textContent=d===0?"Genau getroffen!":"Deine Abweichung: "+d+(d===1?" Prozentpunkt.":" Prozentpunkte.");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $("gbar").style.width=state.v+"%"; $("rbar").style.width=WIND+"%";
+    document.querySelectorAll("#mix i").forEach(b=>b.style.width=b.dataset.w+"%");
+  }));
+  const t0=performance.now();
+  (function tick(t){const k=Math.min(1,(t-t0-500)/1100);$("rnum").textContent=Math.round(WIND*Math.max(0,k));if(k<1)requestAnimationFrame(tick)})(t0);
+}
+$("guess").addEventListener("input",e=>{state.v=+e.target.value;$("val").textContent=state.v+" %"});
+$("go").addEventListener("click",()=>{state.done=true;draw();$("res").scrollIntoView({behavior:"smooth",block:"nearest"})});
+$("again").addEventListener("click",()=>{state.done=false;draw();scrollTo({top:0,behavior:"smooth"})});
+
+fetch("daten/morgenzahl.json?"+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  D=d; WIND=Math.round(d.windProzent);
+  const tag=new Date(d.datum+"T12:00:00");
+  const lang=tag.toLocaleDateString("de-AT",{weekday:"long",day:"numeric",month:"long"});
+  const kurz=tag.toLocaleDateString("de-AT",{day:"numeric",month:"numeric",year:"numeric"});
+  $("tag").textContent="Experiment · echte Daten vom "+kurz;
+  $("frage").textContent="Wie viel Prozent des in Österreich erzeugten Stroms stammten am "+lang+" aus Windkraft?";
+  $("wtxt").textContent=WIND+" %";
+  const top=d.mix[0];
+  $("fakt").textContent="Windräder lieferten "+zahl(d.windMWh)+" von insgesamt "+zahl(d.gesamtMWh)+" Megawattstunden, das sind genau "+komma(d.windProzent)+" Prozent. Der größte Anteil: "+top.name+" mit "+komma(top.mwh/d.gesamtMWh*100)+" Prozent.";
+  $("mix").innerHTML=d.mix.map(m=>`<div class="m${m.name==="Wind"?" w":""}"><span>${m.name}</span><div class="bar"><i data-w="${m.mwh/top.mwh*100}"></i></div><span>${komma(m.mwh/d.gesamtMWh*100)} %</span></div>`).join("");
+  $("quelle").innerHTML='Quelle: <a href="https://www.energy-charts.info">Energy-Charts</a> (Fraunhofer ISE), öffentliche Nettostromerzeugung in Österreich am '+kurz+', Viertelstundenwerte. Automatisch abgerufen am '+new Date(d.abgerufen).toLocaleDateString("de-AT")+', vorläufige Daten. Ohne Importe.';
+  draw();
+}).catch(()=>{$("tag").textContent="Die Daten konnten nicht geladen werden.";});
+draw();
+</script>
+</body>
+</html>
