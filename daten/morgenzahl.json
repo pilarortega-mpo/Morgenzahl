@@ -1,36 +1,36 @@
 {
-  "datum": "2026-12-17",
-  "windProzent": 3.8,
-  "windMWh": 6259,
-  "gesamtMWh": 166036,
+  "datum": "2026-12-18",
+  "windProzent": 27.5,
+  "windMWh": 52124,
+  "gesamtMWh": 189864,
   "mix": [
     {
-      "name": "Erdgas",
-      "mwh": 61961
-    },
-    {
       "name": "Laufwasser",
-      "mwh": 61720
+      "mwh": 58826
     },
     {
-      "name": "Pumpspeicher",
-      "mwh": 17442
-    },
-    {
-      "name": "Biomasse",
-      "mwh": 7072
+      "name": "Erdgas",
+      "mwh": 57851
     },
     {
       "name": "Wind",
-      "mwh": 6259
+      "mwh": 52124
     },
     {
-      "name": "Speicherwasser",
-      "mwh": 5743
+      "name": "Biomasse",
+      "mwh": 7118
+    },
+    {
+      "name": "Pumpspeicher",
+      "mwh": 5237
     },
     {
       "name": "Solar",
-      "mwh": 2908
+      "mwh": 3105
+    },
+    {
+      "name": "Speicherwasser",
+      "mwh": 2673
     },
     {
       "name": "Müll",
@@ -41,6 +41,6 @@
       "mwh": 530
     }
   ],
-  "abgerufen": "2026-12-18T08:11:37.606Z",
+  "abgerufen": "2026-12-19T04:49:46.707Z",
   "quelle": "Energy-Charts (Fraunhofer ISE), öffentliche Nettostromerzeugung Österreich"
 }
